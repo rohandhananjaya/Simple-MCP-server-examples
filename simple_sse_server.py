@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-
-import asyncio
-import json
 from mcp.server.models import InitializationOptions
 import mcp.types as types
 from mcp.server import NotificationOptions, Server
