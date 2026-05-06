@@ -14,6 +14,149 @@ import mcp.server.stdio
 # Create the server
 server = Server("simple-calculator")
 
+# --- Sample Resources ---
+
+SAMPLE_RESOURCES = {
+    "math://constants": {
+        "name": "Math Constants",
+        "description": "Common mathematical constants",
+        "content": "π (pi) = 3.14159265358979\ne (Euler's number) = 2.71828182845905\nφ (golden ratio) = 1.61803398874989\n√2 = 1.41421356237310"
+    },
+    "math://formulas": {
+        "name": "Math Formulas",
+        "description": "Common mathematical formulas",
+        "content": "Area of circle: A = πr²\nPythagorean theorem: a² + b² = c²\nQuadratic formula: x = (-b ± √(b²-4ac)) / 2a\nCompound interest: A = P(1 + r/n)^(nt)"
+    },
+    "math://history": {
+        "name": "Calculator History",
+        "description": "Recent calculation history",
+        "content": "No calculations performed yet. Use the calculator tools to see history here."
+    },
+}
+
+@server.list_resources()
+async def handle_list_resources() -> list[types.Resource]:
+    """List available resources."""
+    return [
+        types.Resource(
+            uri=uri,
+            name=info["name"],
+            description=info["description"],
+            mimeType="text/plain",
+        )
+        for uri, info in SAMPLE_RESOURCES.items()
+    ]
+
+@server.read_resource()
+async def handle_read_resource(uri: str) -> str:
+    """Read a specific resource by URI."""
+    uri_str = str(uri)
+    if uri_str in SAMPLE_RESOURCES:
+        return SAMPLE_RESOURCES[uri_str]["content"]
+    raise ValueError(f"Unknown resource: {uri_str}")
+
+# --- Sample Prompts ---
+
+@server.list_prompts()
+async def handle_list_prompts() -> list[types.Prompt]:
+    """List available prompt templates."""
+    return [
+        types.Prompt(
+            name="solve_equation",
+            description="Help solve a mathematical equation step by step",
+            arguments=[
+                types.PromptArgument(
+                    name="equation",
+                    description="The equation to solve (e.g., '2x + 5 = 15')",
+                    required=True,
+                ),
+            ],
+        ),
+        types.Prompt(
+            name="explain_concept",
+            description="Explain a math concept in simple terms",
+            arguments=[
+                types.PromptArgument(
+                    name="concept",
+                    description="The math concept to explain (e.g., 'derivatives', 'fractions')",
+                    required=True,
+                ),
+                types.PromptArgument(
+                    name="level",
+                    description="Explanation level: beginner, intermediate, or advanced",
+                    required=False,
+                ),
+            ],
+        ),
+        types.Prompt(
+            name="unit_conversion",
+            description="Convert between units with explanation",
+            arguments=[
+                types.PromptArgument(
+                    name="value",
+                    description="The value to convert (e.g., '100 km')",
+                    required=True,
+                ),
+                types.PromptArgument(
+                    name="target_unit",
+                    description="The unit to convert to (e.g., 'miles')",
+                    required=True,
+                ),
+            ],
+        ),
+    ]
+
+@server.get_prompt()
+async def handle_get_prompt(name: str, arguments: dict | None) -> types.GetPromptResult:
+    """Get a specific prompt by name."""
+    if name == "solve_equation":
+        equation = arguments.get("equation", "x + 1 = 2") if arguments else "x + 1 = 2"
+        return types.GetPromptResult(
+            description=f"Solve: {equation}",
+            messages=[
+                types.PromptMessage(
+                    role="user",
+                    content=types.TextContent(
+                        type="text",
+                        text=f"Please solve the following equation step by step, showing all work:\n\n{equation}\n\nProvide the solution and verify it by substituting back.",
+                    ),
+                ),
+            ],
+        )
+    elif name == "explain_concept":
+        concept = arguments.get("concept", "algebra") if arguments else "algebra"
+        level = arguments.get("level", "beginner") if arguments else "beginner"
+        return types.GetPromptResult(
+            description=f"Explain: {concept}",
+            messages=[
+                types.PromptMessage(
+                    role="user",
+                    content=types.TextContent(
+                        type="text",
+                        text=f"Explain the math concept '{concept}' at a {level} level.\n\nInclude:\n1. A simple definition\n2. Why it's useful\n3. A practical example\n4. Common mistakes to avoid",
+                    ),
+                ),
+            ],
+        )
+    elif name == "unit_conversion":
+        value = arguments.get("value", "1 meter") if arguments else "1 meter"
+        target_unit = arguments.get("target_unit", "feet") if arguments else "feet"
+        return types.GetPromptResult(
+            description=f"Convert {value} to {target_unit}",
+            messages=[
+                types.PromptMessage(
+                    role="user",
+                    content=types.TextContent(
+                        type="text",
+                        text=f"Convert {value} to {target_unit}.\n\nShow the conversion factor, the calculation steps, and the final result.",
+                    ),
+                ),
+            ],
+        )
+    raise ValueError(f"Unknown prompt: {name}")
+
+# --- Tools ---
+
 @server.list_tools()
 async def handle_list_tools() -> list[types.Tool]:
     """
